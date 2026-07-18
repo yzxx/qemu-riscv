@@ -43,3 +43,26 @@ PASS: QEMU started the RISC-V virt machine and executed OpenSBI.
 - 控制台：串口标准输入输出
 
 后续启动 Linux 时，可在这些参数后加入 `-kernel`、`-initrd` 和 `-append "console=ttyS0 ..."`。
+
+## OpenSBI 启动 U-Boot
+
+安装 Debian stable 提供的 RISC-V S-mode U-Boot，并自动验证完整启动链：
+
+```powershell
+.\setup-uboot.ps1
+.\test-uboot.ps1
+```
+
+成功时会依次看到 OpenSBI、`Domain0 Next Mode: S-mode`、U-Boot banner 和 `=>` 命令提示符。交互启动：
+
+```powershell
+.\start-uboot.ps1
+```
+
+启动链为：
+
+```text
+QEMU virt -> OpenSBI (M-mode) -> U-Boot 2025.01-3 (S-mode)
+```
+
+U-Boot ELF 位于 `.tools/uboot/uboot.elf`，来源软件包固定为 Debian `u-boot-qemu_2025.01-3_all.deb` 并进行 SHA-256 校验。
