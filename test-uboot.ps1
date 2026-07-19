@@ -10,6 +10,7 @@ $qemuExe = Join-Path $repoRoot '.tools\qemu\qemu-system-riscv64.exe'
 $firmwareBin = Join-Path $repoRoot '.tools\opensbi\fw_dynamic.bin'
 $buildInfoPath = Join-Path $repoRoot '.tools\opensbi\build-info.json'
 $ubootElf = Join-Path $repoRoot '.tools\uboot\uboot.elf'
+$ubootBuildInfoPath = Join-Path $repoRoot '.tools\uboot\build-info.json'
 $artifactDir = Join-Path $repoRoot 'artifacts'
 $stdoutLog = Join-Path $artifactDir 'uboot-stdout.log'
 $stderrLog = Join-Path $artifactDir 'uboot-stderr.log'
@@ -29,7 +30,20 @@ if ($buildInfo.opensbiVersion -ne 'v1.8.1' -or
     throw 'The custom OpenSBI firmware was not built from the pinned v1.8.1 source commit.'
 }
 if (-not (Test-Path -LiteralPath $ubootElf)) {
-    throw "U-Boot is not installed. Run '.\setup-uboot.ps1' first."
+    throw "U-Boot is not built. Run '.\setup-uboot.ps1' first."
+}
+if (-not (Test-Path -LiteralPath $ubootBuildInfoPath)) {
+    throw "U-Boot build metadata is missing. Run '.\setup-uboot.ps1 -Force' to rebuild."
+}
+$ubootBuildInfo = Get-Content -LiteralPath $ubootBuildInfoPath -Raw | ConvertFrom-Json
+if ($ubootBuildInfo.ubootVersion -ne 'v2025.01' -or
+    $ubootBuildInfo.ubootCommit -ne '6d41f0a39d6423c8e57e92ebbe9f8c0333a63f72' -or
+    $ubootBuildInfo.defconfig -ne 'qemu-riscv64_smode_defconfig') {
+    throw 'U-Boot was not built from the pinned v2025.01 source and S-mode configuration.'
+}
+$actualUbootElfSha256 = (Get-FileHash -LiteralPath $ubootElf -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($ubootBuildInfo.elfSha256 -ne $actualUbootElfSha256) {
+    throw "U-Boot ELF checksum does not match its build metadata. Run '.\setup-uboot.ps1 -Force' to rebuild."
 }
 
 New-Item -ItemType Directory -Force -Path $artifactDir | Out-Null

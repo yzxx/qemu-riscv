@@ -61,11 +61,17 @@ OpenSBI v1.8.1 是 v1.8 的补丁发行版，上游固件 banner 显示为 `Open
 
 ## OpenSBI 启动 U-Boot
 
-安装 Debian stable 提供的 RISC-V S-mode U-Boot，并使用自行构建的 OpenSBI 验证完整启动链：
+从官方源码构建 RISC-V S-mode U-Boot，并使用自行构建的 OpenSBI 验证完整启动链：
 
 ```powershell
 .\setup-uboot.ps1
 .\test-uboot.ps1
+```
+
+强制重新获取 U-Boot 源码并执行干净构建：
+
+```powershell
+.\setup-uboot.ps1 -Force
 ```
 
 成功时会依次看到 OpenSBI、`Domain0 Next Mode: S-mode`、U-Boot banner 和 `=>` 命令提示符。交互启动：
@@ -77,7 +83,17 @@ OpenSBI v1.8.1 是 v1.8 的补丁发行版，上游固件 banner 显示为 `Open
 启动链为：
 
 ```text
-QEMU virt -> source-built OpenSBI v1.8.1 (M-mode) -> U-Boot 2025.01-3 (S-mode)
+QEMU virt -> source-built OpenSBI v1.8.1 (M-mode) -> source-built U-Boot v2025.01 (S-mode)
 ```
 
-U-Boot ELF 位于 `.tools/uboot/uboot.elf`，来源软件包固定为 Debian `u-boot-qemu_2025.01-3_all.deb` 并进行 SHA-256 校验。
+U-Boot 固定使用官方 tag `v2025.01`，并校验源码提交
+`6d41f0a39d6423c8e57e92ebbe9f8c0333a63f72`。源码位于
+`.tools/src/u-boot-v2025.01`，使用 `qemu-riscv64_smode_defconfig`、本地 MSYS2
+host GCC、RISC-V bare-metal GCC 和 LLD 构建。为适配 Windows/MSYS2 和当前
+bare-metal 工具链，脚本会处理 CRLF 依赖文件、Git symlink，并关闭需要构建
+EFI shared helper app 的 `EFI_LOADER` 相关配置；串口控制台、`booti` 和 extlinux
+能力保持可用。
+
+最终产物为 `.tools/uboot/uboot.elf` 和 `.tools/uboot/u-boot.bin`；同目录的
+`build-info.json` 记录源码版本、提交、配置、工具版本和产物 SHA-256。源码、
+构建中间文件及最终产物均位于 `.tools/`，不会提交到 Git。

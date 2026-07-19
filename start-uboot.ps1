@@ -19,7 +19,7 @@ if (-not (Test-Path -LiteralPath $firmwareBin)) {
     throw "Custom OpenSBI firmware is not built. Run '.\setup-opensbi.ps1' first."
 }
 if (-not (Test-Path -LiteralPath $ubootElf)) {
-    throw "U-Boot is not installed. Run '.\setup-uboot.ps1' first."
+    throw "U-Boot is not built. Run '.\setup-uboot.ps1' first."
 }
 
 Write-Host 'Starting: QEMU -> OpenSBI (M-mode) -> U-Boot (S-mode).'
