@@ -40,4 +40,4 @@ if (-not (Test-Path -LiteralPath $qemuExe)) {
 
 Write-Host 'Environment is ready.'
 & $qemuExe --version
-Write-Host "Run '.\test-opensbi.ps1' to verify OpenSBI boot."
+Write-Host "Run '.\setup-opensbi.ps1' to build OpenSBI from source."

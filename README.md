@@ -1,6 +1,6 @@
 # QEMU RISC-V + OpenSBI 测试环境
 
-这个仓库在 Windows 上安装一份项目私有的 QEMU，并启动 QEMU 自带的 OpenSBI 固件进行验证。脚本直接使用 `.tools/qemu` 中的工具，不依赖系统 `PATH`。
+这个仓库在 Windows 上安装项目私有的 QEMU 和 MSYS2/RISC-V 交叉工具链，从官方源码构建 OpenSBI v1.8.1，并验证 RISC-V 启动流程。所有工具都位于 `.tools/`，不依赖系统 `PATH`，也不使用 QEMU 自带的 OpenSBI。
 
 ## 快速开始
 
@@ -9,16 +9,25 @@
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\setup.ps1
+.\setup-opensbi.ps1
+.\setup-uboot.ps1
 .\test-opensbi.ps1
+.\test-uboot.ps1
 ```
 
 测试通过时会看到 OpenSBI banner，以及：
 
 ```text
-PASS: QEMU started the RISC-V virt machine and executed OpenSBI.
+PASS: QEMU executed the source-built OpenSBI v1.8.1 firmware.
 ```
 
-测试日志保存在 `artifacts/`。脚本在数秒后自动终止 QEMU，因为当前测试只启动固件，没有提供 S-mode 内核。
+测试日志保存在 `artifacts/`。独立 OpenSBI 测试在数秒后自动终止 QEMU，因为该测试没有提供 S-mode 内核。
+
+强制重新下载 OpenSBI 源码并执行干净构建：
+
+```powershell
+.\setup-opensbi.ps1 -Force
+```
 
 ## 交互启动
 
@@ -39,14 +48,20 @@ PASS: QEMU started the RISC-V virt machine and executed OpenSBI.
 - 架构：RISC-V 64 位（`rv64`）
 - 机器：QEMU `virt`
 - QEMU：固定使用 2026-05-01 Windows 构建（安装包经过 SHA-512 校验）
-- 固件：该 QEMU 构建自带的 OpenSBI（`-bios default`）
+- OpenSBI：官方 v1.8.1，源码提交 `74434f255873d74e56cc50aa762d1caf24c099f8`
+- 构建：MSYS2、Python、GNU Make、RISC-V GCC、Clang/LLD、`PLATFORM=generic`
+- 固件：`.tools/opensbi/fw_dynamic.bin`，通过显式 `-bios` 参数加载
 - 控制台：串口标准输入输出
 
-后续启动 Linux 时，可在这些参数后加入 `-kernel`、`-initrd` 和 `-append "console=ttyS0 ..."`。
+源码位于 `.tools/src/opensbi-v1.8.1`，独立构建目录位于 `.tools/build/opensbi-v1.8.1`。由于 MSYS2 的 bare-metal GNU linker 不支持 OpenSBI 要求的 PIE，固件使用官方支持的完整 LLVM 模式 `LLVM=1 PLATFORM_RISCV_XLEN=64` 构建；RISC-V GCC 也安装在同一工具链中。最终目录还包含 `fw_dynamic.elf` 和记录源码、编译器、链接器、GNU Make、固件 SHA-256 的 `build-info.json`。这些下载和构建产物均不提交到 Git。
+
+OpenSBI v1.8.1 是 v1.8 的补丁发行版，上游固件 banner 显示为 `OpenSBI v1.8`；测试会同时校验 `build-info.json` 中的 v1.8.1 tag 和完整源码提交，以确认固件来源。
+
+后续启动 Linux 时，可使用相同的自建 OpenSBI，并加入 `-kernel`、`-initrd` 和 `-append "console=ttyS0 ..."`。
 
 ## OpenSBI 启动 U-Boot
 
-安装 Debian stable 提供的 RISC-V S-mode U-Boot，并自动验证完整启动链：
+安装 Debian stable 提供的 RISC-V S-mode U-Boot，并使用自行构建的 OpenSBI 验证完整启动链：
 
 ```powershell
 .\setup-uboot.ps1
@@ -62,7 +77,7 @@ PASS: QEMU started the RISC-V virt machine and executed OpenSBI.
 启动链为：
 
 ```text
-QEMU virt -> OpenSBI (M-mode) -> U-Boot 2025.01-3 (S-mode)
+QEMU virt -> source-built OpenSBI v1.8.1 (M-mode) -> U-Boot 2025.01-3 (S-mode)
 ```
 
 U-Boot ELF 位于 `.tools/uboot/uboot.elf`，来源软件包固定为 Debian `u-boot-qemu_2025.01-3_all.deb` 并进行 SHA-256 校验。
