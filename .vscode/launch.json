@@ -1,0 +1,94 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug OpenSBI (QEMU)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/.tools/opensbi/fw_dynamic.elf",
+            "cwd": "${workspaceFolder}/.tools/src/opensbi-v1.8.1",
+            "MIMode": "gdb",
+            "miDebuggerPath": "${workspaceFolder}/.tools/msys64/ucrt64/bin/gdb-multiarch.exe",
+            "miDebuggerServerAddress": "127.0.0.1:1234",
+            "launchCompleteCommand": "exec-continue",
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "preLaunchTask": "OpenSBI: start QEMU GDB server",
+            "postDebugTask": "OpenSBI: stop QEMU GDB server",
+            "setupCommands": [
+                {
+                    "description": "Disable interactive GDB confirmation prompts",
+                    "text": "set confirm off",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Select the RISC-V 64-bit architecture",
+                    "text": "set architecture riscv:rv64",
+                    "ignoreFailures": false
+                }
+            ],
+            "postRemoteConnectCommands": [
+                {
+                    "description": "Relocate OpenSBI PIE debug symbols to the QEMU firmware address",
+                    "text": "symbol-file -o 0x80000000 \"${workspaceFolder}/.tools/opensbi/fw_dynamic.elf\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Stop at the OpenSBI C initialization entry",
+                    "text": "break *sbi_init",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Show the next machine instruction",
+                    "text": "set disassemble-next-line on",
+                    "ignoreFailures": true
+                }
+            ]
+        },
+        {
+            "name": "Debug OpenSBI First Instruction (Assembly)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/.tools/opensbi/fw_dynamic-symbols.elf",
+            "cwd": "${workspaceFolder}/.tools/src/opensbi-v1.8.1",
+            "MIMode": "gdb",
+            "miDebuggerPath": "${workspaceFolder}/.tools/msys64/ucrt64/bin/gdb-multiarch.exe",
+            "miDebuggerServerAddress": "127.0.0.1:1234",
+            "launchCompleteCommand": "None",
+            "stopAtConnect": true,
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "preLaunchTask": "OpenSBI: start QEMU GDB server",
+            "postDebugTask": "OpenSBI: stop QEMU GDB server",
+            "setupCommands": [
+                {
+                    "description": "Disable interactive GDB confirmation prompts",
+                    "text": "set confirm off",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Select the RISC-V 64-bit architecture",
+                    "text": "set architecture riscv:rv64",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Show machine instructions while stepping",
+                    "text": "set disassemble-next-line on",
+                    "ignoreFailures": false
+                }
+            ],
+            "postRemoteConnectCommands": [
+                {
+                    "description": "Relocate assembly symbols to the QEMU firmware address",
+                    "text": "symbol-file -o 0x80000000 \"${workspaceFolder}/.tools/opensbi/fw_dynamic-symbols.elf\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Insert the first-instruction breakpoint",
+                    "text": "break *0x80000000",
+                    "ignoreFailures": false
+                }
+            ]
+        }
+    ]
+}

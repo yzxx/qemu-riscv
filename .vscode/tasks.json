@@ -1,0 +1,52 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "OpenSBI: start QEMU GDB server",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/vscode-debug-opensbi.ps1"
+            ],
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "opensbi-qemu",
+                "fileLocation": "absolute",
+                "pattern": {
+                    "regexp": "^OPENSBI_QEMU_ERROR: (.*):(\\d+): (.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "message": 3
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^Starting OpenSBI QEMU GDB server",
+                    "endsPattern": "^OpenSBI GDB server ready"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            }
+        },
+        {
+            "label": "OpenSBI: stop QEMU GDB server",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/vscode-debug-opensbi.ps1",
+                "-Stop"
+            ],
+            "problemMatcher": []
+        }
+    ]
+}

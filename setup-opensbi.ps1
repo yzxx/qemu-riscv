@@ -14,7 +14,9 @@ $buildDir = Join-Path $toolsDir 'build\opensbi-v1.8.1'
 $firmwareDir = Join-Path $toolsDir 'opensbi'
 $firmwareBin = Join-Path $firmwareDir 'fw_dynamic.bin'
 $firmwareElf = Join-Path $firmwareDir 'fw_dynamic.elf'
+$firmwareSymbolsElf = Join-Path $firmwareDir 'fw_dynamic-symbols.elf'
 $buildInfoPath = Join-Path $firmwareDir 'build-info.json'
+$llvmObjcopyExe = Join-Path $msysRoot 'ucrt64\bin\llvm-objcopy.exe'
 
 $msysVersion = '20260611'
 $msysInstallerName = "msys2-base-x86_64-$msysVersion.sfx.exe"
@@ -56,6 +58,16 @@ function Invoke-Msys {
     }
 }
 
+function New-OpenSbiSymbolElf {
+    if (-not (Test-Path -LiteralPath $firmwareElf)) {
+        throw "Cannot create debug symbols because '$firmwareElf' is missing."
+    }
+    & $llvmObjcopyExe --strip-debug $firmwareElf $firmwareSymbolsElf
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $firmwareSymbolsElf)) {
+        throw "Failed to create '$firmwareSymbolsElf'."
+    }
+}
+
 New-Item -ItemType Directory -Force -Path $cacheDir, $toolsDir | Out-Null
 if (-not (Test-Path -LiteralPath $bashExe)) {
     if (-not (Test-Path -LiteralPath $msysInstaller)) {
@@ -75,17 +87,25 @@ if (-not (Test-Path -LiteralPath $bashExe)) {
     }
 }
 
-$toolCheck = 'export PATH=/ucrt64/bin:/usr/bin; command -v make >/dev/null && command -v python3 >/dev/null && command -v riscv64-unknown-elf-gcc >/dev/null && command -v clang >/dev/null && command -v ld.lld >/dev/null && command -v llvm-objcopy >/dev/null'
+$toolCheck = 'export PATH=/ucrt64/bin:/usr/bin; command -v make >/dev/null && command -v python3 >/dev/null && command -v riscv64-unknown-elf-gcc >/dev/null && command -v clang >/dev/null && command -v ld.lld >/dev/null && command -v llvm-objcopy >/dev/null && command -v gdb-multiarch >/dev/null'
 & $bashExe -lc $toolCheck
 if ($LASTEXITCODE -ne 0) {
-    Write-Host 'Updating MSYS2 and installing Python, GNU Make, RISC-V GCC, and the LLVM toolchain...'
+    Write-Host 'Updating MSYS2 and installing Python, GNU Make, RISC-V GCC, LLVM, and multiarch GDB...'
     Invoke-Msys 'pacman -Syu --noconfirm'
     Invoke-Msys 'pacman -Syu --noconfirm'
-    Invoke-Msys 'pacman -S --needed --noconfirm python make mingw-w64-ucrt-x86_64-riscv64-unknown-elf-toolchain mingw-w64-ucrt-x86_64-llvm mingw-w64-ucrt-x86_64-lld mingw-w64-ucrt-x86_64-clang'
+    Invoke-Msys 'pacman -S --needed --noconfirm python make mingw-w64-ucrt-x86_64-riscv64-unknown-elf-toolchain mingw-w64-ucrt-x86_64-llvm mingw-w64-ucrt-x86_64-lld mingw-w64-ucrt-x86_64-clang mingw-w64-ucrt-x86_64-gdb-multiarch'
+}
+
+if (-not $Force -and (Test-Path -LiteralPath $firmwareElf) -and
+    -not (Test-Path -LiteralPath $firmwareSymbolsElf)) {
+    Write-Host 'Creating the assembly-only OpenSBI symbol image...'
+    New-OpenSbiSymbolElf
 }
 
 if (-not $Force -and (Test-Path -LiteralPath $firmwareBin) -and
-    (Test-Path -LiteralPath $firmwareElf) -and (Test-Path -LiteralPath $buildInfoPath)) {
+    (Test-Path -LiteralPath $firmwareElf) -and
+    (Test-Path -LiteralPath $firmwareSymbolsElf) -and
+    (Test-Path -LiteralPath $buildInfoPath)) {
     $existingInfo = Get-Content -LiteralPath $buildInfoPath -Raw | ConvertFrom-Json
     $existingFirmwareSha256 = (Get-FileHash -LiteralPath $firmwareBin -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($existingInfo.opensbiCommit -eq $opensbiCommit -and
@@ -152,6 +172,7 @@ if (-not (Test-Path -LiteralPath $builtBin) -or -not (Test-Path -LiteralPath $bu
 }
 Copy-Item -LiteralPath $builtBin -Destination $firmwareBin -Force
 Copy-Item -LiteralPath $builtElf -Destination $firmwareElf -Force
+New-OpenSbiSymbolElf
 
 $compilerVersion = (& $bashExe -lc 'export PATH=/ucrt64/bin:/usr/bin; clang --version | head -n 1').Trim()
 $gccVersion = (& $bashExe -lc 'export PATH=/ucrt64/bin:/usr/bin; riscv64-unknown-elf-gcc --version | head -n 1').Trim()
@@ -168,6 +189,7 @@ $buildInfo = [ordered]@{
     linker = $linkerVersion
     make = $makeVersion
     firmwareSha256 = (Get-FileHash -LiteralPath $firmwareBin -Algorithm SHA256).Hash.ToLowerInvariant()
+    symbolsElfSha256 = (Get-FileHash -LiteralPath $firmwareSymbolsElf -Algorithm SHA256).Hash.ToLowerInvariant()
     builtAtUtc = [DateTime]::UtcNow.ToString('o')
 }
 $buildInfo | ConvertTo-Json | Set-Content -LiteralPath $buildInfoPath -Encoding UTF8
