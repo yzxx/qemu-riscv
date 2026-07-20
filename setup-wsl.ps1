@@ -5,17 +5,35 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-function Invoke-WslText {
+function Convert-WslText {
+    param([AllowEmptyCollection()][object[]]$Output)
+
+    return (@($Output) -join "`n").Replace("`0", '').Trim()
+}
+
+function Invoke-WslProbe {
     param(
         [Parameter(Mandatory)][string]$Distro,
-        [Parameter(Mandatory)][string]$Command
+        [Parameter(Mandatory)][ValidateSet('OsRelease', 'Kernel', 'Home')][string]$Operation
     )
 
-    $output = & wsl.exe -d $Distro -- bash -lc $Command
-    if ($LASTEXITCODE -ne 0) {
-        throw "WSL command failed in distribution '$Distro'."
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        switch ($Operation) {
+            'OsRelease' { $output = & wsl.exe -d $Distro -- cat /etc/os-release 2>$null }
+            'Kernel' { $output = & wsl.exe -d $Distro -- uname -r 2>$null }
+            'Home' { $output = & wsl.exe -d $Distro -- printenv HOME 2>$null }
+        }
+        $exitCode = $LASTEXITCODE
     }
-    return (@($output) -join "`n").Replace("`0", '').Trim()
+    finally {
+        $ErrorActionPreference = $previousPreference
+    }
+    if ($exitCode -ne 0) {
+        throw "WSL probe '$Operation' failed in distribution '$Distro' with exit code $exitCode."
+    }
+    return Convert-WslText $output
 }
 
 if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
@@ -38,10 +56,13 @@ if ($candidates.Count -eq 0) {
 $selected = $null
 foreach ($candidate in $candidates) {
     try {
-        $identity = Invoke-WslText -Distro $candidate -Command '. /etc/os-release; printf "%s|%s|%s" "$ID" "$VERSION_ID" "$(uname -r)"'
-        $parts = $identity.Split('|')
-        if ($parts.Count -eq 3 -and $parts[0] -eq 'ubuntu' -and $parts[1] -eq '22.04' -and
-            $parts[2] -match '(?i)microsoft.*wsl2') {
+        $osRelease = Invoke-WslProbe -Distro $candidate -Operation OsRelease
+        $kernel = Invoke-WslProbe -Distro $candidate -Operation Kernel
+        $id = if ($osRelease -match '(?m)^ID=\"?([^\"\r\n]+)\"?$') { $Matches[1] } else { '' }
+        $versionId = if ($osRelease -match '(?m)^VERSION_ID=\"?([^\"\r\n]+)\"?$') { $Matches[1] } else { '' }
+        Write-Verbose "WSL candidate '$candidate': ID='$id', VERSION_ID='$versionId', KERNEL='$kernel'"
+        if ($id -eq 'ubuntu' -and $versionId -eq '22.04' -and
+            $kernel -match '(?i)microsoft.*wsl2') {
             $selected = $candidate
             break
         }
@@ -55,11 +76,15 @@ if (-not $selected) {
     throw 'No Ubuntu 22.04 WSL2 distribution was found. This script does not install or upgrade distributions.'
 }
 
-$linuxHome = Invoke-WslText -Distro $selected -Command 'printf "%s" "$HOME"'
-$linuxRepoSource = (@(& wsl.exe -d $selected -- wslpath -a $PSScriptRoot) -join "`n").Replace("`0", '').Trim()
-if ($LASTEXITCODE -ne 0 -or -not $linuxRepoSource) {
-    throw 'Could not translate the current repository path for WSL.'
+$linuxHome = Invoke-WslProbe -Distro $selected -Operation Home
+if (-not $linuxHome) {
+    throw "Could not determine the Linux home directory in '$selected'."
 }
+$fullRepoPath = [IO.Path]::GetFullPath($PSScriptRoot)
+if ($fullRepoPath -notmatch '^([A-Za-z]):\\(.*)$') {
+    throw "Could not translate the current repository path for WSL: $fullRepoPath"
+}
+$linuxRepoSource = '/mnt/' + $Matches[1].ToLowerInvariant() + '/' + $Matches[2].Replace('\', '/')
 Write-Host "Ubuntu 22.04 WSL2 is ready: $selected" -ForegroundColor Green
 Write-Host ''
 Write-Host 'Keep the repository in the Linux filesystem (not under /mnt/c):'
@@ -72,4 +97,5 @@ Write-Host '  git switch codex/wsl2-native'
 Write-Host '  git remote set-url origin https://github.com/yzxx/qemu-riscv.git'
 Write-Host '  ./wsl/setup.sh'
 Write-Host ''
-Write-Host 'Then open that Linux checkout with VS Code Remote - WSL: code .'
+Write-Host 'Open the Linux checkout from Windows with VS Code Remote - WSL:'
+Write-Host "  code --remote wsl+$selected '$linuxHome/src/qemu-riscv'"

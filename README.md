@@ -81,7 +81,14 @@ Ubuntu 22.04 的 QEMU 6.2 会让 OpenSBI v1.8.1 选择 `semihosting` 控制台�
 固件没有运行。`test-debug-opensbi.sh` 会自动验证 `_start`、一次 `stepi` 以及
 `fw_base.S`、`sbi_init.c` 的 DWARF 映射。
 
-在 Linux 仓库中执行 `code .`，以 VS Code Remote-WSL 打开项目，然后选择：
+从 Windows PowerShell 使用 Remote-WSL 打开 Linux 仓库：
+
+```powershell
+code --remote wsl+Ubuntu-22.04 /home/<Linux用户名>/src/qemu-riscv
+```
+
+如果发行版启用了 Windows 可执行文件互操作，也可在 Linux 仓库中执行 `code .`。
+打开项目并信任本地工作区后选择：
 
 - `Debug OpenSBI (WSL/QEMU)`：运行到 `sbi_init`，用于 C 源码调试。
 - `Debug OpenSBI First Instruction (WSL/Assembly)`：先停在 QEMU 复位向量；按一次
