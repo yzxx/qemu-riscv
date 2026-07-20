@@ -24,6 +24,8 @@ opensbi_info="$TOOLS_ROOT/opensbi/build-info.json"
 uboot="$TOOLS_ROOT/uboot/uboot.elf"
 uboot_info="$TOOLS_ROOT/uboot/build-info.json"
 log="$ARTIFACT_ROOT/uboot.log"
+host_log="$ARTIFACT_ROOT/uboot-host.log"
+serial_log="$ARTIFACT_ROOT/uboot-serial.log"
 [[ -f $firmware && -f $opensbi_info ]] || die "OpenSBI artifacts are missing. Run './wsl/setup-opensbi.sh' first."
 [[ -f $uboot && -f $uboot_info ]] || die "U-Boot artifacts are missing. Run './wsl/setup-uboot.sh' first."
 
@@ -42,16 +44,19 @@ PY
     die "U-Boot ELF checksum does not match $uboot_info."
 
 printf 'Testing OpenSBI -> U-Boot for up to %s seconds...\n' "$timeout_seconds"
+: >"$host_log"
+: >"$serial_log"
 set +e
 timeout --signal=TERM --kill-after=1 "${timeout_seconds}s" \
     qemu-system-riscv64 \
     -machine virt -cpu rv64 -smp 1 -m 256M \
     -bios "$firmware" -kernel "$uboot" \
-    -display none -serial stdio -monitor none \
-    </dev/null >"$log" 2>&1
+    -display none -serial "file:$serial_log" -monitor none \
+    </dev/null >"$host_log" 2>&1
 status=$?
 set -e
 [[ $status == 0 || $status == 124 || $status == 137 ]] || die "QEMU failed with exit code $status. See $log."
+cat "$host_log" "$serial_log" >"$log"
 cat "$log"
 grep -Eq 'OpenSBI v1\.8(\.1)?' "$log" || die "OpenSBI v1.8 banner was not detected. See $log."
 grep -Eq 'Domain0 Next Address[[:space:]]+:[[:space:]]+0x0000000080200000' "$log" || die 'OpenSBI did not hand off to 0x80200000.'

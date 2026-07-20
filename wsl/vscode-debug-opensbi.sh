@@ -68,9 +68,8 @@ qemu-system-riscv64 \
     -machine virt -cpu rv64 -smp 1 -m 128M \
     -bios "$firmware" -S -gdb "tcp:127.0.0.1:$gdb_port" \
     -display none \
-    -chardev "stdio,id=serial0,signal=off,logfile=$serial_log" \
-    -serial chardev:serial0 -monitor none \
-    2>"$qemu_log" &
+    -serial "file:$serial_log" -monitor none \
+    > >(tee -a "$serial_log") 2>"$qemu_log" &
 qemu_pid=$!
 printf '%s\n' "$qemu_pid" >"$pid_file"
 

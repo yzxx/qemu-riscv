@@ -62,7 +62,7 @@ qemu-system-riscv64 \
     -machine virt -cpu rv64 -smp "$harts" -m "${memory}M" \
     -bios "$firmware" -S -gdb "tcp:127.0.0.1:$gdb_port" \
     -display none -serial "file:$serial_log" -monitor none \
-    2>"$qemu_log" &
+    > >(tee -a "$serial_log") 2>"$qemu_log" &
 qemu_pid=$!
 sleep 1
 kill -0 "$qemu_pid" 2>/dev/null || die "QEMU exited before GDB connected. See $qemu_log."
