@@ -43,6 +43,7 @@ Windows 与 Linux 之间的权限、符号链接、大小写和 DWARF 源码路�
 ./wsl/setup-uboot.sh
 ./wsl/test-opensbi.sh
 ./wsl/test-uboot.sh
+./wsl/test-debug-opensbi.sh
 ```
 
 Linux 构建产物位于 `.tools/wsl/`，测试日志位于 `artifacts/wsl/`。重复运行构建脚本
@@ -75,6 +76,11 @@ GDB 中可使用 `si` 单步机器指令、`layout asm` 查看反汇编、`layou
 QEMU，串口和诊断日志分别写入 `artifacts/wsl/opensbi-debug-serial.log` 与
 `artifacts/wsl/opensbi-debug-qemu.log`。
 
+Ubuntu 22.04 的 QEMU 6.2 会让 OpenSBI v1.8.1 选择 `semihosting` 控制台；测试和
+调试脚本会同时收集 QEMU/semihosting 与 UART 输出，不应把 UART 日志为空误判为
+固件没有运行。`test-debug-opensbi.sh` 会自动验证 `_start`、一次 `stepi` 以及
+`fw_base.S`、`sbi_init.c` 的 DWARF 映射。
+
 在 Linux 仓库中执行 `code .`，以 VS Code Remote-WSL 打开项目，然后选择：
 
 - `Debug OpenSBI (WSL/QEMU)`：运行到 `sbi_init`，用于 C 源码调试。
@@ -82,8 +88,8 @@ QEMU，串口和诊断日志分别写入 `artifacts/wsl/opensbi-debug-serial.log
   “继续”后停在尚未执行的 `_start`。
 
 机器指令单步在 Debug Console 中执行 `-exec stepi`；`F11` 是源码级单步，不能替代
-`stepi`。调试期间选择 `WSL: start OpenSBI QEMU GDB server` 任务终端即可查看真实
-QEMU/OpenSBI 串口输出。
+`stepi`。调试期间选择 `WSL: start OpenSBI QEMU GDB server` 任务终端即可查看实时
+QEMU/OpenSBI 控制台输出。
 
 测试通过时会看到 OpenSBI banner，以及：
 
