@@ -2,7 +2,7 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "OpenSBI: start QEMU GDB server",
+            "label": "Windows: start OpenSBI QEMU GDB server",
             "type": "shell",
             "command": "powershell",
             "args": [
@@ -35,7 +35,7 @@
             }
         },
         {
-            "label": "OpenSBI: stop QEMU GDB server",
+            "label": "Windows: stop OpenSBI QEMU GDB server",
             "type": "shell",
             "command": "powershell",
             "args": [
@@ -46,6 +46,39 @@
                 "${workspaceFolder}/vscode-debug-opensbi.ps1",
                 "-Stop"
             ],
+            "problemMatcher": []
+        },
+        {
+            "label": "WSL: start OpenSBI QEMU GDB server",
+            "type": "shell",
+            "command": "${workspaceFolder}/wsl/vscode-debug-opensbi.sh",
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "opensbi-wsl-qemu",
+                "fileLocation": "absolute",
+                "pattern": {
+                    "regexp": "^OPENSBI_WSL_QEMU_ERROR: (.*):(\\d+): (.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "message": 3
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^Starting WSL OpenSBI QEMU GDB server",
+                    "endsPattern": "^WSL OpenSBI GDB server ready"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            }
+        },
+        {
+            "label": "WSL: stop OpenSBI QEMU GDB server",
+            "type": "shell",
+            "command": "${workspaceFolder}/wsl/vscode-debug-opensbi.sh",
+            "args": ["--stop"],
             "problemMatcher": []
         }
     ]

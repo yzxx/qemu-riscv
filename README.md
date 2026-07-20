@@ -15,6 +15,76 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\test-uboot.ps1
 ```
 
+## Ubuntu 22.04 WSL2 工作流
+
+WSL2 工作流与 Windows/MSYS2 工作流并行存在。Linux 侧使用 Ubuntu 22.04 自带的
+QEMU、GNU RISC-V 交叉编译器和 `gdb-multiarch`，但 OpenSBI 与 U-Boot 仍从固定的
+官方源码版本自行构建，不使用 QEMU 内置 OpenSBI。
+
+先在 PowerShell 中检查已经安装的 Ubuntu 22.04 WSL2，并输出克隆当前开发分支的命令：
+
+```powershell
+.\setup-wsl.ps1
+```
+
+存在多个发行版时可显式选择注册名称：
+
+```powershell
+.\setup-wsl.ps1 -Distribution Ubuntu-22.04
+```
+
+按照脚本输出，把仓库克隆到 `~/src/qemu-riscv`。不要直接在 `/mnt/c` 下构建，避免
+Windows 与 Linux 之间的权限、符号链接、大小写和 DWARF 源码路径问题。进入 Linux
+文件系统中的仓库后执行：
+
+```bash
+./wsl/setup.sh
+./wsl/setup-opensbi.sh
+./wsl/setup-uboot.sh
+./wsl/test-opensbi.sh
+./wsl/test-uboot.sh
+```
+
+Linux 构建产物位于 `.tools/wsl/`，测试日志位于 `artifacts/wsl/`。重复运行构建脚本
+会复用提交和校验和均有效的产物；需要重新获取固定源码并干净构建时使用：
+
+```bash
+./wsl/setup-opensbi.sh --force
+./wsl/setup-uboot.sh --force
+```
+
+交互启动支持 hart 数量和内存参数：
+
+```bash
+./wsl/start-opensbi.sh --harts 4 --memory 512
+./wsl/start-uboot.sh --harts 4 --memory 512
+```
+
+按 `Ctrl+A`，全部松开后再按 `X` 退出 QEMU。
+
+### 在 WSL2 中调试 OpenSBI
+
+命令行调试默认停在 `0x80000000 <_start>`：
+
+```bash
+./wsl/debug-opensbi.sh --tui
+```
+
+GDB 中可使用 `si` 单步机器指令、`layout asm` 查看反汇编、`layout regs` 同时查看
+寄存器。端口占用时可指定 `--gdb-port 1235`。退出 GDB 后脚本只清理本次启动的
+QEMU，串口和诊断日志分别写入 `artifacts/wsl/opensbi-debug-serial.log` 与
+`artifacts/wsl/opensbi-debug-qemu.log`。
+
+在 Linux 仓库中执行 `code .`，以 VS Code Remote-WSL 打开项目，然后选择：
+
+- `Debug OpenSBI (WSL/QEMU)`：运行到 `sbi_init`，用于 C 源码调试。
+- `Debug OpenSBI First Instruction (WSL/Assembly)`：先停在 QEMU 复位向量；按一次
+  “继续”后停在尚未执行的 `_start`。
+
+机器指令单步在 Debug Console 中执行 `-exec stepi`；`F11` 是源码级单步，不能替代
+`stepi`。调试期间选择 `WSL: start OpenSBI QEMU GDB server` 任务终端即可查看真实
+QEMU/OpenSBI 串口输出。
+
 测试通过时会看到 OpenSBI banner，以及：
 
 ```text
@@ -105,8 +175,8 @@ list fw_base.S:48
 2. 执行 `.\setup.ps1` 和 `.\setup-opensbi.ps1`，确保 QEMU、固件和 GDB 已就绪。
 3. 打开“运行和调试”，选择调试配置并按 `F5`：
 
-   - `Debug OpenSBI (QEMU)`：停在 `sbi_init`，适合 C 源码调试。
-   - `Debug OpenSBI First Instruction (Assembly)`：停在固件第一条指令
+   - `Debug OpenSBI (Windows/QEMU)`：停在 `sbi_init`，适合 C 源码调试。
+   - `Debug OpenSBI First Instruction (Windows/Assembly)`：停在固件第一条指令
      `0x80000000 <_start>`，适合从入口逐条执行汇编。
 
 VS Code 会通过后台任务启动暂停状态的 QEMU、连接 GDB、重定位 PIE 调试符号，
@@ -144,7 +214,7 @@ IntelliSense 诊断被误认为 QEMU 后台任务失败；QEMU 或 GDB 真正启
 连接仍会直接报错并终止。
 
 调试期间可打开 VS Code 的“终端”面板，选择
-`OpenSBI: start QEMU GDB server` 任务终端，直接查看 QEMU/OpenSBI 串口输出，
+`Windows: start OpenSBI QEMU GDB server` 任务终端，直接查看 QEMU/OpenSBI 串口输出，
 不需要通过日志查看。调试停在 `sbi_init` 时串口尚未初始化，按 `F5` 继续运行后
 即可看到 OpenSBI banner。该终端连接的是真实 QEMU `stdio`，并同时将输出备份到
 `artifacts/opensbi-vscode-serial.log`。
