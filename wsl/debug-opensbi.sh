@@ -2,7 +2,7 @@
 
 set -Eeuo pipefail
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
-# shellcheck source=lib/common.sh
+# shellcheck source=wsl/lib/common.sh
 source "$SCRIPT_DIR/lib/common.sh"
 
 gdb_port=1234
@@ -71,6 +71,8 @@ printf 'QEMU is paused; GDB server: 127.0.0.1:%s\n' "$gdb_port"
 printf 'GDB will stop at 0x80000000 <_start>. Use si for one instruction and q to quit.\n'
 gdb_args=(-q)
 (( tui )) && gdb_args+=(-tui)
+# $pc below is intentionally evaluated by GDB rather than Bash.
+# shellcheck disable=SC2016
 gdb-multiarch "${gdb_args[@]}" \
     -ex 'set confirm off' \
     -ex 'set architecture riscv:rv64' \

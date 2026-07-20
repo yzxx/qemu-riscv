@@ -2,7 +2,7 @@
 
 set -Eeuo pipefail
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
-# shellcheck source=lib/common.sh
+# shellcheck source=wsl/lib/common.sh
 source "$SCRIPT_DIR/lib/common.sh"
 
 force=0
@@ -61,7 +61,7 @@ write_build_info "$build_info" \
     "ubootCommit=$(git -C "$source_dir" rev-parse HEAD)" \
     'defconfig=qemu-riscv64_smode_defconfig' \
     'target=riscv64-linux-gnu' \
-    "ubuntu=$(source /etc/os-release; printf '%s' "$PRETTY_NAME")" \
+    "ubuntu=$(ubuntu_pretty_name)" \
     "compiler=$(riscv64-linux-gnu-gcc --version | head -n 1)" \
     "hostCompiler=$(gcc --version | head -n 1)" \
     "make=$(make --version | head -n 1)" \

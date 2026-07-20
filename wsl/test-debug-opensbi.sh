@@ -2,7 +2,7 @@
 
 set -Eeuo pipefail
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
-# shellcheck source=lib/common.sh
+# shellcheck source=wsl/lib/common.sh
 source "$SCRIPT_DIR/lib/common.sh"
 
 gdb_port=1235
@@ -54,6 +54,8 @@ trap cleanup EXIT TERM
 sleep 1
 kill -0 "$qemu_pid" 2>/dev/null || die "QEMU exited before GDB connected. See $qemu_log."
 
+# $pc below is intentionally evaluated by GDB rather than Bash.
+# shellcheck disable=SC2016
 gdb-multiarch -q -batch \
     -ex 'set confirm off' \
     -ex 'set pagination off' \

@@ -9,11 +9,18 @@ SOURCE_ROOT="$TOOLS_ROOT/src"
 BUILD_ROOT="$TOOLS_ROOT/build"
 ARTIFACT_ROOT="$REPO_ROOT/artifacts/wsl"
 
+# These constants are consumed by scripts which source this library.
+# shellcheck disable=SC2034
 OPEN_SBI_VERSION=v1.8.1
+# shellcheck disable=SC2034
 OPEN_SBI_COMMIT=74434f255873d74e56cc50aa762d1caf24c099f8
+# shellcheck disable=SC2034
 OPEN_SBI_URL=https://github.com/riscv-software-src/opensbi.git
+# shellcheck disable=SC2034
 UBOOT_VERSION=v2025.01
+# shellcheck disable=SC2034
 UBOOT_COMMIT=6d41f0a39d6423c8e57e92ebbe9f8c0333a63f72
+# shellcheck disable=SC2034
 UBOOT_URL=https://github.com/u-boot/u-boot.git
 
 die() {
@@ -36,6 +43,12 @@ require_ubuntu_2204_wsl2() {
     case "$REPO_ROOT/" in
         /mnt/*) die "Clone the repository into the WSL Linux filesystem, for example ~/src/qemu-riscv." ;;
     esac
+}
+
+ubuntu_pretty_name() {
+    # shellcheck disable=SC1091
+    source /etc/os-release
+    printf '%s' "$PRETTY_NAME"
 }
 
 ensure_directories() {
