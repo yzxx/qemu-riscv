@@ -1,5 +1,47 @@
 # QEMU RISC-V + OpenSBI 测试环境
 
+## sifive_u 网络驱动学习 SDK
+
+仓库新增一条独立的 Ubuntu 22.04 WSL2 启动链，用于学习 SoC MAC、MDIO/PHY 和 Linux
+网络协议栈：
+
+```text
+QEMU sifive_u
+  -> 自建 OpenSBI v1.8.1（M-mode）
+  -> 自建 U-Boot v2025.01（S-mode）
+  -> 自建 Linux v6.6
+  -> BusyBox 1.36.1 initramfs
+  -> Cadence GEM / macb + 模拟 Marvell PHY
+```
+
+启动时通过 OpenSBI 官方的 `cold-boot-harts` 设备树配置固定使用 U54 hart 1，避免多核 TCG
+竞争导致偶发停在 `Starting kernel ...`，同时保留多线程模拟性能。
+
+在位于 WSL2 Linux 文件系统中的仓库执行：
+
+```bash
+./wsl/setup.sh
+./wsl/setup-sifive-u-sdk.sh
+./wsl/test-sifive-u-sdk.sh
+./wsl/start-sifive-u-sdk.sh
+```
+
+内核驱动调试入口：
+
+```bash
+./wsl/debug-sifive-u-kernel.sh --break macb_probe --tui
+./wsl/debug-sifive-u-kernel.sh --break mdiobus_register --tui
+./wsl/debug-sifive-u-kernel.sh --break phy_probe --tui
+```
+
+也可在 WSL 模式的 VS Code 中选择
+`Debug Linux GMAC/macb (WSL/QEMU sifive_u)`，自动启动 QEMU 并停在 `macb_probe()`；串口会
+直接显示在对应的任务终端中。
+
+完整的产物说明、网络实验和调试步骤见
+[docs/sifive-u-network-sdk.md](docs/sifive-u-network-sdk.md)。该平台使用 Cadence GEM，对应 Linux
+`macb` 驱动，并不是 Synopsys DWMAC/`stmmac`。
+
 这个仓库在 Windows 上安装项目私有的 QEMU 和 MSYS2/RISC-V 交叉工具链，从官方源码构建 OpenSBI v1.8.1，并验证 RISC-V 启动流程。所有工具都位于 `.tools/`，不依赖系统 `PATH`，也不使用 QEMU 自带的 OpenSBI。
 
 ## 快速开始

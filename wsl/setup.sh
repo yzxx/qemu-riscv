@@ -12,17 +12,23 @@ packages=(
     bison
     build-essential
     ca-certificates
+    cpio
     device-tree-compiler
     flex
     gcc-riscv64-linux-gnu
     gdb-multiarch
     git
+    gzip
     libgnutls28-dev
+    libelf-dev
     libncurses-dev
+    libc6-dev-riscv64-cross
     libssl-dev
+    openssl
     pkg-config
     python3
     python3-dev
+    python3-pyelftools
     python3-setuptools
     qemu-system-misc
     shellcheck

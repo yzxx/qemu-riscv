@@ -22,6 +22,20 @@ UBOOT_VERSION=v2025.01
 UBOOT_COMMIT=6d41f0a39d6423c8e57e92ebbe9f8c0333a63f72
 # shellcheck disable=SC2034
 UBOOT_URL=https://github.com/u-boot/u-boot.git
+# shellcheck disable=SC2034
+LINUX_VERSION=v6.6
+# shellcheck disable=SC2034
+LINUX_COMMIT=ffc253263a1375a65fa6c9f62a893e9767fbebfa
+# shellcheck disable=SC2034
+LINUX_URL=https://github.com/torvalds/linux.git
+# shellcheck disable=SC2034
+BUSYBOX_VERSION=1.36.1
+# shellcheck disable=SC2034
+BUSYBOX_TAG=1_36_1
+# shellcheck disable=SC2034
+BUSYBOX_COMMIT=1a64f6a20aaf6ea4dbba68bbfa8cc1ab7e5c57c4
+# shellcheck disable=SC2034
+BUSYBOX_URL=https://github.com/mirror/busybox.git
 
 die() {
     printf 'ERROR: %s\n' "$*" >&2

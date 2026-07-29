@@ -168,6 +168,152 @@
                     "ignoreFailures": false
                 }
             ]
+        },
+        {
+            "name": "Debug Linux GMAC/macb (WSL/QEMU sifive_u)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/.tools/wsl/linux-sifive-u/vmlinux",
+            "cwd": "${workspaceFolder}/.tools/wsl/src/linux-v6.6",
+            "MIMode": "gdb",
+            "targetArchitecture": "arm64",
+            "miDebuggerPath": "/usr/bin/gdb-multiarch",
+            "launchCompleteCommand": "exec-continue",
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "preLaunchTask": "WSL: start sifive_u kernel QEMU GDB server",
+            "postDebugTask": "WSL: stop sifive_u kernel QEMU GDB server",
+            "setupCommands": [
+                {
+                    "description": "Disable interactive GDB confirmation prompts",
+                    "text": "set confirm off",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Allow kernel breakpoints before virtual memory is enabled",
+                    "text": "set breakpoint pending on",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Show the next machine instruction when source is unavailable",
+                    "text": "set disassemble-next-line on",
+                    "ignoreFailures": true
+                }
+            ],
+            "customLaunchSetupCommands": [
+                {
+                    "description": "Connect to QEMU with multi-process support",
+                    "text": "-target-select extended-remote 127.0.0.1:1236",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Create an inferior for the U54 CPU cluster",
+                    "text": "-interpreter-exec console \"add-inferior\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Select the U54 inferior",
+                    "text": "-interpreter-exec console \"inferior 2\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Attach to QEMU CPU cluster 2",
+                    "text": "-target-attach 2",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Load Linux debug symbols for the U54 inferior",
+                    "text": "-file-exec-and-symbols \"${workspaceFolder}/.tools/wsl/linux-sifive-u/vmlinux\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Stop when the Cadence GEM/macb platform driver probes",
+                    "text": "-break-insert -h macb_probe",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Resume both the E51 and U54 QEMU CPU clusters",
+                    "text": "-interpreter-exec console \"set schedule-multiple on\"",
+                    "ignoreFailures": false
+                }
+            ]
+        },
+        {
+            "name": "Debug Linux GMAC/macb (Windows -> WSL2)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "/home/${env:USERNAME}/src/qemu-riscv/.tools/wsl/linux-sifive-u/vmlinux",
+            "cwd": "/home/${env:USERNAME}/src/qemu-riscv/.tools/wsl/src/linux-v6.6",
+            "MIMode": "gdb",
+            "targetArchitecture": "arm64",
+            "pipeTransport": {
+                "pipeCwd": "${workspaceFolder}",
+                "pipeProgram": "C:\\Windows\\System32\\wsl.exe",
+                "pipeArgs": ["-d", "Ubuntu-22.04", "--"],
+                "debuggerPath": "/usr/bin/gdb-multiarch"
+            },
+            "sourceFileMap": {
+                "/home/${env:USERNAME}/src/qemu-riscv": "${workspaceFolder}"
+            },
+            "launchCompleteCommand": "exec-continue",
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "preLaunchTask": "Windows: start sifive_u kernel QEMU GDB server in WSL",
+            "postDebugTask": "Windows: stop sifive_u kernel QEMU GDB server in WSL",
+            "setupCommands": [
+                {
+                    "description": "Disable interactive GDB confirmation prompts",
+                    "text": "set confirm off",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Allow kernel breakpoints before virtual memory is enabled",
+                    "text": "set breakpoint pending on",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Show the next machine instruction when source is unavailable",
+                    "text": "set disassemble-next-line on",
+                    "ignoreFailures": true
+                }
+            ],
+            "customLaunchSetupCommands": [
+                {
+                    "description": "Connect to QEMU with multi-process support",
+                    "text": "-target-select extended-remote 127.0.0.1:1236",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Create an inferior for the U54 CPU cluster",
+                    "text": "-interpreter-exec console \"add-inferior\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Select the U54 inferior",
+                    "text": "-interpreter-exec console \"inferior 2\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Attach to QEMU CPU cluster 2",
+                    "text": "-target-attach 2",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Load Linux debug symbols for the U54 inferior",
+                    "text": "-file-exec-and-symbols \"/home/${env:USERNAME}/src/qemu-riscv/.tools/wsl/linux-sifive-u/vmlinux\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Stop when the Cadence GEM/macb platform driver probes",
+                    "text": "-break-insert -h macb_probe",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Resume both the E51 and U54 QEMU CPU clusters",
+                    "text": "-interpreter-exec console \"set schedule-multiple on\"",
+                    "ignoreFailures": false
+                }
+            ]
         }
     ]
 }

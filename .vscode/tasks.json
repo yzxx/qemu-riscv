@@ -80,6 +80,88 @@
             "command": "${workspaceFolder}/wsl/vscode-debug-opensbi.sh",
             "args": ["--stop"],
             "problemMatcher": []
+        },
+        {
+            "label": "WSL: start sifive_u kernel QEMU GDB server",
+            "type": "shell",
+            "command": "bash",
+            "args": ["${workspaceFolder}/wsl/vscode-debug-sifive-u-kernel.sh"],
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "sifive-kernel-wsl-qemu",
+                "fileLocation": "absolute",
+                "pattern": {
+                    "regexp": "^SIFIVE_KERNEL_QEMU_ERROR: (.*):(\\d+): (.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "message": 3
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^Starting sifive_u kernel QEMU GDB server",
+                    "endsPattern": "^sifive_u kernel GDB server ready"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            }
+        },
+        {
+            "label": "WSL: stop sifive_u kernel QEMU GDB server",
+            "type": "shell",
+            "command": "bash",
+            "args": ["${workspaceFolder}/wsl/vscode-debug-sifive-u-kernel.sh", "--stop"],
+            "problemMatcher": []
+        },
+        {
+            "label": "Windows: start sifive_u kernel QEMU GDB server in WSL",
+            "type": "process",
+            "command": "C:\\Windows\\System32\\wsl.exe",
+            "args": [
+                "-d",
+                "Ubuntu-22.04",
+                "--",
+                "bash",
+                "-lc",
+                "cd \"$HOME/src/qemu-riscv\" && exec ./wsl/vscode-debug-sifive-u-kernel.sh"
+            ],
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "sifive-kernel-windows-wsl-qemu",
+                "fileLocation": "absolute",
+                "pattern": {
+                    "regexp": "^SIFIVE_KERNEL_QEMU_ERROR: (.*):(\\d+): (.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "message": 3
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^Starting sifive_u kernel QEMU GDB server",
+                    "endsPattern": "^sifive_u kernel GDB server ready"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            }
+        },
+        {
+            "label": "Windows: stop sifive_u kernel QEMU GDB server in WSL",
+            "type": "process",
+            "command": "C:\\Windows\\System32\\wsl.exe",
+            "args": [
+                "-d",
+                "Ubuntu-22.04",
+                "--",
+                "bash",
+                "-lc",
+                "cd \"$HOME/src/qemu-riscv\" && exec ./wsl/vscode-debug-sifive-u-kernel.sh --stop"
+            ],
+            "problemMatcher": []
         }
     ]
 }
