@@ -221,6 +221,8 @@ code .
 直接进入 `opensbi-v1.8.1`、`u-boot-v2025.01`、`linux-v6.6` 和 `busybox-1.36.1`。
 内核调试配置还会通过 VS Code `sourceFileMap` 重写 DWARF 源码路径，因此命中断点后会直接打开
 `src/linux-v6.6/...` 下的源文件，而不是显示 `.tools/wsl/src/...` 路径。
+调试任务中的 QEMU 串口与 VS Code 的专用终端双向连接；继续运行到 BusyBox Shell 后，先在该
+终端内单击以获得输入焦点，即可直接输入 Linux 命令。
 
 确认窗口左下角显示 `WSL: Ubuntu-22.04`，然后：
 

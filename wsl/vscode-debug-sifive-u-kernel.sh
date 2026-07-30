@@ -71,13 +71,15 @@ PY
 : >"$serial_log"
 : >"$qemu_log"
 printf 'Starting sifive_u kernel QEMU GDB server on 127.0.0.1:%s...\n' "$gdb_port"
+# An asynchronous command in non-interactive Bash otherwise receives /dev/null
+# as stdin. Keep fd 0 explicit so the VS Code task terminal remains interactive.
 qemu-system-riscv64 \
     -machine sifive_u -smp 5 -m 8G \
     -bios "$firmware" -dtb "$opensbi_dtb" -kernel "$uboot" \
     -device "loader,file=$fit,addr=0x90000000,force-raw=on" \
     -nic user -S -gdb "tcp:127.0.0.1:$gdb_port" \
     -display none -serial stdio -monitor none \
-    > >(tee -a "$serial_log") 2>"$qemu_log" &
+    <&0 > >(tee -a "$serial_log") 2>"$qemu_log" &
 qemu_pid=$!
 printf '%s\n' "$qemu_pid" >"$pid_file"
 
