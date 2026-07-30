@@ -216,6 +216,12 @@ cd /home/yzxx5/src/qemu-riscv
 code .
 ```
 
+`./wsl/setup.sh` 和各源码构建脚本会自动维护仓库根目录的
+`src -> .tools/wsl/src` 符号链接。VS Code Explorer 打开仓库后会自动显示顶层 `src`，其中可
+直接进入 `opensbi-v1.8.1`、`u-boot-v2025.01`、`linux-v6.6` 和 `busybox-1.36.1`。
+内核调试配置还会通过 VS Code `sourceFileMap` 重写 DWARF 源码路径，因此命中断点后会直接打开
+`src/linux-v6.6/...` 下的源文件，而不是显示 `.tools/wsl/src/...` 路径。
+
 确认窗口左下角显示 `WSL: Ubuntu-22.04`，然后：
 
 1. 打开“运行和调试”；

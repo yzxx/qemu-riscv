@@ -130,6 +130,9 @@ code --remote wsl+Ubuntu-22.04 /home/<Linux用户名>/src/qemu-riscv
 ```
 
 如果发行版启用了 Windows 可执行文件互操作，也可在 Linux 仓库中执行 `code .`。
+WSL 初始化脚本会在仓库根目录创建 `src -> .tools/wsl/src` 符号链接，因此 VS Code
+Explorer 启动后会自动显示顶层 `src`，可直接浏览 OpenSBI、U-Boot、Linux 和 BusyBox
+源码；该链接和源码目录均不会提交到 Git。
 打开项目并信任本地工作区后选择：
 
 - `Debug OpenSBI (WSL/QEMU)`：运行到 `sbi_init`，用于 C 源码调试。

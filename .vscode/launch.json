@@ -181,6 +181,9 @@
             "launchCompleteCommand": "exec-continue",
             "stopAtEntry": false,
             "externalConsole": false,
+            "sourceFileMap": {
+                "${workspaceFolder}/.tools/wsl/src": "${workspaceFolder}/src"
+            },
             "preLaunchTask": "WSL: start sifive_u kernel QEMU GDB server",
             "postDebugTask": "WSL: stop sifive_u kernel QEMU GDB server",
             "setupCommands": [

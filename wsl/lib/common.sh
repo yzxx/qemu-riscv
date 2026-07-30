@@ -67,6 +67,9 @@ ubuntu_pretty_name() {
 
 ensure_directories() {
     mkdir -p "$TOOLS_ROOT" "$SOURCE_ROOT" "$BUILD_ROOT" "$ARTIFACT_ROOT"
+    if [[ ! -e $REPO_ROOT/src && ! -L $REPO_ROOT/src ]]; then
+        ln -s .tools/wsl/src "$REPO_ROOT/src"
+    fi
 }
 
 safe_remove_tool_path() {
